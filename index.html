@@ -9,7 +9,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-main{max-width:860px;margin:0 auto;padding:20px 14px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
+main{max-width:1240px;margin:0 auto;padding:20px 14px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
 h1{margin:8px 0 0;font-size:34px;text-align:center;color:var(--acc)}
 .tag{margin:0;color:var(--mute);text-align:center;font-size:17px;line-height:1.4}
 .card{background:var(--card);border-radius:16px;padding:20px;width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
@@ -51,6 +51,31 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
 .row{display:flex;gap:8px;width:min(92vw,520px)}
 .row>*{flex:1}
 .alt.on{box-shadow:inset 0 0 0 3px var(--acc)}
+.layout{display:flex;gap:24px;align-items:flex-start;justify-content:center;width:100%}
+.center{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0}
+.side{width:330px;flex:none;display:flex;flex-direction:column;gap:18px}
+.sc{border:2px solid #cdbb95;border-radius:14px;background:var(--card);overflow:hidden}
+.sh{background:var(--lt);color:#1c1511;padding:12px 16px;font-size:19px}
+.sh i{font-style:normal;color:#6b4a14}
+.sb{padding:10px;display:flex;flex-direction:column;gap:8px}
+.gm{border:2px solid #cdbb95;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.pr{display:flex;align-items:center;gap:10px;font-size:16px}
+.pr i,.wr i,.lv{font-style:normal;color:var(--acc)}
+.pr em{margin-left:auto;font-style:normal;font-size:13px;background:var(--lt);color:#1c1511;border-radius:12px;padding:3px 10px}
+.av2{width:30px;height:30px;border-radius:50%;background:var(--acc);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.av2.off{background:var(--lt)}
+.av2 svg{width:18px;height:18px;fill:#fff}
+.av2.off svg{fill:var(--card)}
+.wh{display:flex;align-items:center;justify-content:space-between;padding:2px 6px;font-size:18px}
+.wh button{background:none;padding:4px;color:var(--fg)}
+.wh svg,.ad svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.wr{display:flex;align-items:center;gap:8px;font-size:17px;padding:4px 6px}
+.wr i{margin-left:auto}
+.ch{padding:6px 10px;font-size:14px;border:1.5px solid var(--dk);background:transparent;color:var(--fg);border-radius:8px;font-weight:500}
+.ad{background:none;padding:2px;width:30px;color:var(--acc)}
+.sp{width:30px}
+.sn{font-size:13px;color:var(--mute);margin:4px 6px 4px;line-height:1.4}
+@media (max-width:1180px){.layout{flex-direction:column;align-items:center}.side{width:min(92vw,520px)}}
 .legend{color:var(--mute);font-size:15px;text-align:center;line-height:1.6;max-width:min(92vw,520px)}
 </style></head>
 <body><main>
@@ -65,10 +90,11 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
  </div>
 </section>
 <section id="game" class="hide" style="display:contents">
+ <div class="layout"><div class="center">
  <div class="stage">
  <div class="panels">
   <div class="player" id="opp"><div class="av">♞</div><div><b id="oppn">Computer</b><small>Opponent</small></div></div>
-  <div class="player" id="me"><div class="av" id="meav"></div><div><b id="men"></b><small id="mes"></small></div></div>
+  <div class="player" id="me"><div class="av" id="meav"></div><div><b id="men"></b> <span class="lv" id="mlv"></span><small id="mes"></small></div></div>
  </div>
  <div class="board" id="board" role="grid" aria-label="Khmer chess board"></div>
  </div>
@@ -79,6 +105,17 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
  </div>
  <div class="row"><button class="go" id="newg">New game</button><button class="alt" id="out">Leave</button></div>
  <p class="legend">Tap a piece, then a square<br>Pieces: Ouk, Neang, Khon, Tuk, Seh, Bei (discs). Simplified rules: no counting rules, no opening leaps. Pawns promote to Neang on the 6th rank.</p>
+ </div>
+ <aside class="side">
+  <div class="sc"><div class="sh">Playing List <i>(3)</i></div><div class="sb" id="live"></div></div>
+  <div class="sc"><div class="sh">Online List in Waiting Room</div><div class="sb">
+   <div class="wh"><span>Waiting Room</span><button id="sbtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button></div>
+   <input id="wq" class="hide" placeholder="Search players" aria-label="Search players">
+   <div id="wait"></div>
+   <p class="sn" id="sn">Sample lists. Live online play needs a game server.</p>
+  </div></div>
+ </aside>
+ </div>
 </section>
 </main>
 <script>
@@ -216,7 +253,7 @@ function play(m){
   over=true;
   if(inCheck(b,turn)){
    const who=mode=="ai"?(mover==me?"You win":"Computer wins"):(mover=="w"?"White":"Black")+" wins";
-   $("status").textContent="Checkmate. "+who+"!";res={t:"mate",who,mine:mode!="ai"||mover==me};
+   $("status").textContent="Checkmate. "+who+"!";res={t:"mate",who,mine:mode!="ai"||mover==me};if(mode=="ai"&&mover==me){try{localStorage.setItem("kc_wins",String(lvl()))}catch(e){}$("mlv").textContent="(Level "+lvl()+")"}
   }else{$("status").textContent="Stalemate. It’s a draw.";res={t:"draw"}}
  }
  render();
@@ -232,7 +269,7 @@ function newGame(){
 }
 function start(u){
  user=u;$("home").classList.add("hide");$("game").classList.remove("hide");
- $("men").textContent=u.name;$("mes").textContent=u.fb?"Facebook player":"Guest";
+ $("men").textContent=u.name;$("mlv").textContent="(Level "+lvl()+")";$("mes").textContent=u.fb?"Facebook player":"Guest";
  const av=$("meav");av.innerHTML="";
  if(u.pic){const i=document.createElement("img");i.alt="";i.src=u.pic;i.onerror=()=>{av.textContent=u.name[0].toUpperCase()};av.appendChild(i)}
  else av.textContent=u.name[0].toUpperCase();
@@ -263,5 +300,20 @@ $("mode").onchange=newGame;$("side").onchange=newGame;
 $("out").onclick=()=>{user=null;$("game").classList.add("hide");$("home").classList.remove("hide")};
 try{const n=localStorage.getItem("kc_name");if(n)$("gname").value=n}catch(e){}
 $("gname").onchange=()=>{try{localStorage.setItem("kc_name",$("gname").value)}catch(e){}};
+function lvl(){try{return 1+(+localStorage.getItem("kc_wins")||0)}catch(e){return 1}}
+const AV='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7z"/></svg>';
+const ADD='<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M19 8v6M16 11h6"/></svg>';
+const LIVE=[["Player 1",12,"Player 2",25,"In progress","10 moves"],["Player 1",18,"Player 2",20,"In progress","30 min"],["typicalName",8,"PlayerName",14,"0","0"]];
+const WAIT=[["User_123",16,1],["Guest_402",5,0],["PlayerName",31,0],["PlayerName",27,0],["User_123",9,-1],["Guest_402",11,-1],["Guest_402",4,-1],["PlayerName",15,-1]];
+function side(){
+ const row=(n,l,off,tag)=>`<div class="pr"><span class="av2${off?" off":""}">${AV}</span><span>${n} <i>(Level ${l})</i></span>${tag?`<em>${tag}</em>`:""}</div>`;
+ $("live").innerHTML=LIVE.map((g,i)=>`<div class="gm">${i<2?row(g[0],g[1],1,g[4])+row(g[2],g[3],0,g[5]):row(g[0],g[1],1,g[4])+row(g[2],g[3],1,g[5])}</div>`).join("");
+ const q=$("wq").value.toLowerCase();
+ $("wait").innerHTML=WAIT.filter(w=>w[0].toLowerCase().includes(q)).map(w=>`<div class="wr"><span>${w[0]}</span><i>(Level ${w[1]})</i>${w[2]==1?'<button class="ch" data-ch="1">Challenge</button>':w[2]==0?`<button class="ad" data-ch="1" aria-label="Add friend">${ADD}</button>`:'<span class="sp"></span>'}</div>`).join("");
+}
+$("sbtn").onclick=()=>{const i=$("wq");i.classList.toggle("hide");if(!i.classList.contains("hide"))i.focus()};
+$("wq").oninput=side;
+$("wait").onclick=e=>{if(e.target.closest("[data-ch]"))$("sn").textContent="Challenges are not live yet. They need a game server."};
+side();
 </script>
 </body></html>
