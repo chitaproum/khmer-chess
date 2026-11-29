@@ -9,10 +9,10 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-main{max-width:560px;margin:0 auto;padding:20px 14px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
+main{max-width:860px;margin:0 auto;padding:20px 14px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
 h1{margin:8px 0 0;font-size:34px;text-align:center;color:var(--acc)}
 .tag{margin:0;color:var(--mute);text-align:center;font-size:17px;line-height:1.4}
-.card{background:var(--card);border-radius:16px;padding:20px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.card{background:var(--card);border-radius:16px;padding:20px;width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 input,select{font:inherit;padding:12px;border-radius:10px;border:1.5px solid var(--dk);background:var(--bg);color:var(--fg);width:100%}
 button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cursor:pointer}
 .go{background:var(--acc);color:#fff}
@@ -22,12 +22,24 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
 .alt{background:transparent;border:1.5px solid var(--dk);color:var(--fg)}
 .note{font-size:15px;line-height:1.45;color:var(--mute);background:var(--bg);border-radius:10px;padding:12px}
 .hide{display:none!important}
-.player{display:flex;align-items:center;gap:10px;width:min(92vw,520px)}
+.player{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.12);min-width:0}
+.stage{display:flex;gap:18px;align-items:stretch;justify-content:center}
+.panels{display:flex;flex-direction:column;justify-content:space-between;width:210px;flex:none}
+@media (max-width:760px){.stage{flex-direction:column;align-items:center;gap:12px}.panels{display:contents}#opp{order:0;width:min(92vw,520px)}.board{order:1}#me{order:2;width:min(92vw,520px)}}
 .av{width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex:none}
 .av img{width:100%;height:100%;object-fit:cover}
 .player small{color:var(--mute);display:block}
-.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,520px);aspect-ratio:1;border:4px solid var(--acc);border-radius:8px;overflow:hidden}
-.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:calc(min(92vw,520px)/8*.74);line-height:1;cursor:pointer;user-select:none}
+.board{position:relative;width:min(92vw,520px);height:min(92vw,520px);flex:none;border:4px solid #8a5a12;border-radius:6px;overflow:hidden;background:#ecd9aa}
+.board svg{display:block;width:100%;height:100%}
+.win{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4)}
+.wc{background:#fffaf0;color:#1c1511;border:4px solid #d9a441;border-radius:16px;padding:20px 24px;text-align:center;display:flex;flex-direction:column;gap:10px;max-width:84%}
+.wc h3{margin:0;font-size:32px;color:#8a5a12}
+.wc p{margin:0;font-size:22px;font-weight:700}
+.wc .row2{display:flex;gap:8px;justify-content:center;margin-top:4px}
+.wc button{padding:10px 14px;font-size:16px}
+.wc .go{background:#8a5a12!important;color:#fff!important}
+.wc .alt{color:#1c1511!important;border:1.5px solid #8a5a12}
+.sq{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:calc(min(92vw,520px)/8*.74);line-height:1;cursor:pointer;user-select:none}
 .l{background:var(--lt)}.d{background:var(--dk)}
 .lm{box-shadow:inset 0 0 0 100px rgba(245,215,110,.4)}
 .sel{background:var(--sel)!important}
@@ -38,6 +50,7 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
 #status{font-weight:700;font-size:19px;min-height:26px;text-align:center}
 .row{display:flex;gap:8px;width:min(92vw,520px)}
 .row>*{flex:1}
+.alt.on{box-shadow:inset 0 0 0 3px var(--acc)}
 .legend{color:var(--mute);font-size:15px;text-align:center;line-height:1.6;max-width:min(92vw,520px)}
 </style></head>
 <body><main>
@@ -52,16 +65,20 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
  </div>
 </section>
 <section id="game" class="hide" style="display:contents">
- <div class="player" id="opp"><div class="av">♞</div><div><b id="oppn">Computer</b><small>Opponent</small></div></div>
+ <div class="stage">
+ <div class="panels">
+  <div class="player" id="opp"><div class="av">♞</div><div><b id="oppn">Computer</b><small>Opponent</small></div></div>
+  <div class="player" id="me"><div class="av" id="meav"></div><div><b id="men"></b><small id="mes"></small></div></div>
+ </div>
  <div class="board" id="board" role="grid" aria-label="Khmer chess board"></div>
- <div class="player"><div class="av" id="meav"></div><div><b id="men"></b><small id="mes"></small></div></div>
+ </div>
  <div id="status" aria-live="polite"></div>
  <div class="row">
   <select id="mode" aria-label="Mode"><option value="ai">Vs computer</option><option value="local">Two players, one screen</option></select>
   <select id="side" aria-label="Side"><option value="w">Play White</option><option value="b">Play Black</option></select>
  </div>
  <div class="row"><button class="go" id="newg">New game</button><button class="alt" id="out">Leave</button></div>
- <p class="legend">♚ Ouk · ♛ Neang · ♝ Khon · ♜ Tuk · ♞ Seh · ♟ Bei<br>Simplified rules: no counting rules, no opening leaps. Pawns promote to Neang on the 6th rank.</p>
+ <p class="legend">Tap a piece, then a square<br>Pieces: Ouk, Neang, Khon, Tuk, Seh, Bei (discs). Simplified rules: no counting rules, no opening leaps. Pawns promote to Neang on the 6th rank.</p>
 </section>
 </main>
 <script>
@@ -74,8 +91,8 @@ function init(){
  const w="RNBQKBNR",k="RNBKQBNR";
  for(let c=0;c<8;c++){
   b[0][c]="w"+w[c];b[7][c]="b"+k[c];
-  b[(c==3||c==4)?3:2][c]="wP";
-  b[(c==3||c==4)?4:5][c]="bP";
+  b[2][c]="wP";
+  b[5][c]="bP";
  }
 }
 function pseudo(b,r,c){
@@ -145,20 +162,34 @@ function aiMove(){
  for(const m of ml){const s=-neg(apply(b,m),opp,2)+Math.random()*3;if(s>bs){bs=s;best=m}}
  return best;
 }
-function render(){
- const bd=$("board");bd.innerHTML="";
- for(let i=0;i<64;i++){
-  const rr=flip?Math.floor(i/8):7-Math.floor(i/8),cc=flip?7-i%8:i%8,p=b[rr][cc];
-  const e=document.createElement("div");
-  let cl="sq "+((rr+cc)%2?"l":"d");
-  if(sel&&sel[0]==rr&&sel[1]==cc)cl+=" sel";
-  if(last&&last.some(q=>q[0]==rr&&q[1]==cc))cl+=" lm";
-  if(mv.some(m=>m[2]==rr&&m[3]==cc))cl+=" mv"+(p?" cap":"");
-  e.className=cl;
-  if(p){const s=document.createElement("span");s.className="pc "+p[0];s.textContent=SYM[p[1]];e.appendChild(s)}
-  e.onclick=()=>click(rr,cc);
-  bd.appendChild(e);
+let res=null;
+function art(p){
+ const w=p[0]=="w",t=p[1],fill=w?"#fff":"#141414",st=w?"#111":"#000",sw=w?3:2;
+ const at=`fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"`;
+ if(t=="P"){
+  const ring=w?"#111":"#fff";
+  return `<circle cx="50" cy="50" r="27" ${at}/><circle cx="50" cy="50" r="21" fill="none" stroke="${ring}" stroke-width="3"/><circle cx="50" cy="50" r="13" fill="none" stroke="${w?"#999":"#777"}" stroke-width="2.5"/><circle cx="50" cy="50" r="6" fill="none" stroke="${ring}" stroke-width="2"/>`;
  }
+ const G={K:"♚",Q:"♛",B:"♝",R:"♜",N:"♞"};
+ return `<text x="50" y="78" text-anchor="middle" font-size="80" font-family="'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',sans-serif" fill="${fill}" ${w?'stroke="#222" stroke-width="3.5" paint-order="stroke"':''}>${G[t]}</text>`;
+}
+function win(){
+ const m=res.t=="mate";
+ return `<div class="win"><div class="wc"><h3>${m?"Checkmate!":"Draw"}</h3><p>${m?(res.mine?"🏆 ":"")+res.who+"!":"Stalemate, no legal moves."}</p><div class="row2"><button class="go" data-new="1">Play again</button><button class="alt" data-close="1">View board</button></div></div></div>`;
+}
+function render(){
+ let sq="",ov="",pc="",mk="";
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+  const rr=flip?i:7-i,cc=flip?7-j:j,x=j*100,y=i*100,p=b[rr][cc];
+  sq+=`<rect data-r="${rr}" data-c="${cc}" x="${x}" y="${y}" width="100" height="100" fill="${(rr+cc)%2?"#ecd9aa":"#b8803a"}"/>`;
+  const hl=(col,o)=>ov+=`<rect x="${x}" y="${y}" width="100" height="100" fill="${col}" fill-opacity="${o}"/>`;
+  if(last&&last.some(q=>q[0]==rr&&q[1]==cc))hl("#ffe066",.35);
+  if(sel&&sel[0]==rr&&sel[1]==cc)hl("#ffe066",.6);
+  if(p==turn+"K"&&inCheck(b,turn))hl("#dd2222",.5);
+  if(p)pc+=`<g transform="translate(${x},${y})">${art(p)}</g>`;
+  if(mv.some(m=>m[2]==rr&&m[3]==cc))mk+=p?`<circle cx="${x+50}" cy="${y+50}" r="44" fill="none" stroke="#dd2222" stroke-width="6" stroke-opacity=".85"/>`:`<circle cx="${x+50}" cy="${y+50}" r="14" fill="#000" fill-opacity=".4"/>`;
+ }
+ $("board").innerHTML=`<svg viewBox="0 0 800 800" role="grid" aria-label="Khmer chess board">${sq}<g style="pointer-events:none">${ov}${pc}${mk}</g></svg>${res&&!res.hide?win():""}`;
  let t;
  if(over)t=$("status").textContent;
  else{
@@ -167,6 +198,7 @@ function render(){
  }
  $("status").textContent=t;
 }
+$("board").addEventListener("click",e=>{if(e.target.closest("[data-new]"))return newGame();if(e.target.closest("[data-close]")){res.hide=true;return render()}const t=e.target.closest&&e.target.closest("rect[data-r]");if(t)click(+t.dataset.r,+t.dataset.c)});
 function click(r,c){
  if(over||(mode=="ai"&&turn!=me))return;
  const m=mv.find(x=>x[2]==r&&x[3]==c);
@@ -184,8 +216,8 @@ function play(m){
   over=true;
   if(inCheck(b,turn)){
    const who=mode=="ai"?(mover==me?"You win":"Computer wins"):(mover=="w"?"White":"Black")+" wins";
-   $("status").textContent="Checkmate. "+who+"!";
-  }else $("status").textContent="Stalemate. It’s a draw.";
+   $("status").textContent="Checkmate. "+who+"!";res={t:"mate",who,mine:mode!="ai"||mover==me};
+  }else{$("status").textContent="Stalemate. It’s a draw.";res={t:"draw"}}
  }
  render();
  if(!over&&mode=="ai"&&turn!=me)setTimeout(()=>{const a=aiMove();if(a)play(a)},400);
@@ -195,7 +227,7 @@ function newGame(){
  $("side").style.display=mode=="ai"?"":"none";
  flip=mode=="ai"&&me=="b";
  $("oppn").textContent=mode=="ai"?"Computer":"Friend";
- init();turn="w";sel=null;mv=[];last=null;over=false;render();
+ init();turn="w";sel=null;mv=[];last=null;over=false;res=null;render();
  if(mode=="ai"&&me=="b")setTimeout(()=>{const a=aiMove();if(a)play(a)},400);
 }
 function start(u){
