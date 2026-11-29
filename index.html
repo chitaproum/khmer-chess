@@ -230,9 +230,9 @@ function art(p,c){
   const f=w?"#fffdf5":"#1b1714",st=w?"#2a1b0a":"#000",ring=w?"#111":"#fff";
   return `<circle cx="50" cy="50" r="28" fill="${f}" stroke="${st}" stroke-width="2.4"/>`+[21,15,9,3].map(r=>`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${ring}" stroke-width="2.4"/>`).join("");
  }
- const d=IMG[t];
+ const u=({K:"Q",Q:"K"})[t]||t,d=IMG[u];
  const sx=(t=="N"&&c>=4)?-1.08:1.08;
- return `<g transform="translate(50,97) scale(${sx},1.08) translate(${(-d.W/2).toFixed(1)},${(-d.H).toFixed(1)})"><use href="#i-${p[0]}${t}"/></g>`;
+ return `<g transform="translate(50,97) scale(${sx},1.08) translate(${(-d.W/2).toFixed(1)},${(-d.H).toFixed(1)})"><use href="#i-${p[0]}${u}"/></g>`;
 }
 function win(){
  const m=res.t=="mate";
