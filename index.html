@@ -9,7 +9,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-main{max-width:1240px;margin:0 auto;padding:20px 14px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
+main{max-width:1280px;margin:0 auto;padding:20px 14px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
 h1{margin:8px 0 0;font-size:34px;text-align:center;color:var(--acc)}
 .tag{margin:0;color:var(--mute);text-align:center;font-size:17px;line-height:1.4}
 .card{background:var(--card);border-radius:16px;padding:20px;width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
@@ -24,12 +24,12 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
 .hide{display:none!important}
 .player{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.12);min-width:0}
 .stage{display:flex;gap:18px;align-items:stretch;justify-content:center}
-.panels{display:flex;flex-direction:column;justify-content:space-between;width:210px;flex:none}
-@media (max-width:760px){.stage{flex-direction:column;align-items:center;gap:12px}.panels{display:contents}#opp{order:0;width:min(92vw,520px)}.board{order:1}#me{order:2;width:min(92vw,520px)}}
+.panels{display:flex;flex-direction:column;justify-content:space-between;width:240px;flex:none}
+@media (max-width:760px){.stage{flex-direction:column;align-items:center;gap:12px}.panels,.bot,.top{display:contents}#opp{order:0;width:min(92vw,620px)}#ost{order:1;width:min(92vw,620px)}.board{order:2}#mst{order:3;width:min(92vw,620px)}#me{order:4;width:min(92vw,620px)}}
 .av{width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex:none}
 .av img{width:100%;height:100%;object-fit:cover}
 .player small{color:var(--mute);display:block}
-.board{position:relative;width:min(92vw,520px);height:min(92vw,520px);flex:none;border:4px solid #8a5a12;border-radius:6px;overflow:hidden;background:#ecd9aa}
+.board{position:relative;width:min(92vw,620px);height:min(92vw,620px);flex:none;border:4px solid #8a5a12;border-radius:6px;overflow:hidden;background:#ecd9aa}
 .board svg{display:block;width:100%;height:100%}
 .win{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4)}
 .wc{background:#fffaf0;color:#1c1511;border:4px solid #d9a441;border-radius:16px;padding:20px 24px;text-align:center;display:flex;flex-direction:column;gap:10px;max-width:84%}
@@ -39,7 +39,7 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
 .wc button{padding:10px 14px;font-size:16px}
 .wc .go{background:#8a5a12!important;color:#fff!important}
 .wc .alt{color:#1c1511!important;border:1.5px solid #8a5a12}
-.sq{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:calc(min(92vw,520px)/8*.74);line-height:1;cursor:pointer;user-select:none}
+.sq{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:calc(min(92vw,620px)/8*.74);line-height:1;cursor:pointer;user-select:none}
 .l{background:var(--lt)}.d{background:var(--dk)}
 .lm{box-shadow:inset 0 0 0 100px rgba(245,215,110,.4)}
 .sel{background:var(--sel)!important}
@@ -47,10 +47,18 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
 .mv.cap::after{width:92%;height:92%;background:none;border:4px solid rgba(200,40,40,.75)}
 .pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
 .pc.b{color:#1a1410;text-shadow:0 0 1px rgba(255,255,255,.7)}
-#status{font-weight:700;font-size:19px;min-height:26px;text-align:center}
-.row{display:flex;gap:8px;width:min(92vw,520px)}
+#status{font-weight:700;font-size:19px;text-align:center}
+#status:empty{display:none}
+.center select{padding:8px 10px;font-size:14px;border-radius:8px}
+.center .row button{padding:9px;font-size:14px;border-radius:8px}
+.player.on{background:#c98f3f;color:#1c1511;box-shadow:0 0 0 3px #8a5a12}
+.player.on small,.player.on .lv{color:#2d1f0f}
+.row{display:flex;gap:8px;width:min(92vw,400px)}
 .row>*{flex:1}
 .alt.on{box-shadow:inset 0 0 0 3px var(--acc)}
+.stc{background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:17px;line-height:1.5}
+.top{display:flex;flex-direction:column;gap:8px}
+.bot{display:flex;flex-direction:column;gap:8px}
 .layout{display:flex;gap:24px;align-items:flex-start;justify-content:center;width:100%}
 .center{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0}
 .side{width:330px;flex:none;display:flex;flex-direction:column;gap:18px}
@@ -75,8 +83,8 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
 .ad{background:none;padding:2px;width:30px;color:var(--acc)}
 .sp{width:30px}
 .sn{font-size:13px;color:var(--mute);margin:4px 6px 4px;line-height:1.4}
-@media (max-width:1180px){.layout{flex-direction:column;align-items:center}.side{width:min(92vw,520px)}}
-.legend{color:var(--mute);font-size:15px;text-align:center;line-height:1.6;max-width:min(92vw,520px)}
+@media (max-width:1290px){.layout{flex-direction:column;align-items:center}.side{width:min(92vw,620px)}}
+.legend{color:var(--mute);font-size:12.5px;text-align:center;line-height:1.5;max-width:min(92vw,420px)}
 </style></head>
 <body><main>
 <section id="home" style="display:contents">
@@ -93,8 +101,9 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
  <div class="layout"><div class="center">
  <div class="stage">
  <div class="panels">
-  <div class="player" id="opp"><div class="av">♞</div><div><b id="oppn">Computer</b><small>Opponent</small></div></div>
-  <div class="player" id="me"><div class="av" id="meav"></div><div><b id="men"></b> <span class="lv" id="mlv"></span><small id="mes"></small></div></div>
+  <div class="top"><div class="player" id="opp"><div class="av">♞</div><div><b id="oppn">Computer</b><small>Opponent</small></div></div><div class="stc" id="ost"></div></div>
+  <div class="bot"><div class="stc" id="mst"></div>
+  <div class="player" id="me"><div class="av" id="meav"></div><div><b id="men"></b> <span class="lv" id="mlv"></span><small id="mes"></small></div></div></div>
  </div>
  <div class="board" id="board" role="grid" aria-label="Khmer chess board"></div>
  </div>
@@ -199,13 +208,20 @@ function aiMove(){
  for(const m of ml){const s=-neg(apply(b,m),opp,2)+Math.random()*3;if(s>bs){bs=s;best=m}}
  return best;
 }
-let res=null;
+let res=null,mc={w:0,b:0};
+function inc(k){try{localStorage.setItem(k,String((+localStorage.getItem(k)||0)+1))}catch(e){}}
+function showStats(){
+ const g=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}},w=g("kc_wins"),l=g("kc_loss"),d=g("kc_draw");
+ const mine=mode=="ai"?me:"w",oc=mine=="w"?"b":"w";
+ const ln=(n,a,b,c)=>"Move count: "+n+"<br>Win: "+a+" Lost: "+b+" Draw: "+c;
+ $("ost").innerHTML=ln(mc[oc],l,w,d);$("mst").innerHTML=ln(mc[mine],w,l,d);
+}
 function art(p){
  const w=p[0]=="w",t=p[1],fill=w?"#fff":"#141414",st=w?"#111":"#000",sw=w?3:2;
  const at=`fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"`;
  if(t=="P"){
   const ring=w?"#111":"#fff";
-  return `<circle cx="50" cy="50" r="27" ${at}/><circle cx="50" cy="50" r="21" fill="none" stroke="${ring}" stroke-width="3"/><circle cx="50" cy="50" r="13" fill="none" stroke="${w?"#999":"#777"}" stroke-width="2.5"/><circle cx="50" cy="50" r="6" fill="none" stroke="${ring}" stroke-width="2"/>`;
+  return `<circle cx="50" cy="50" r="28" ${at}/>`+[21,15,9,3].map(r=>`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${ring}" stroke-width="2.4"/>`).join("");
  }
  const G={K:"♚",Q:"♛",B:"♝",R:"♜",N:"♞"};
  return `<text x="50" y="78" text-anchor="middle" font-size="80" font-family="'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',sans-serif" fill="${fill}" ${w?'stroke="#222" stroke-width="3.5" paint-order="stroke"':''}>${G[t]}</text>`;
@@ -230,10 +246,11 @@ function render(){
  let t;
  if(over)t=$("status").textContent;
  else{
-  const chk=inCheck(b,turn)?"Check! ":"";
-  t=chk+(mode=="ai"?(turn==me?"Your move":"Computer is thinking…"):(turn=="w"?"White":"Black")+" to move");
+  t=inCheck(b,turn)?"Check!":"";
  }
- $("status").textContent=t;
+ $("status").textContent=t;showStats();
+ const mc0=mode=="ai"?me:"w";
+ $("me").classList.toggle("on",!over&&turn==mc0);$("opp").classList.toggle("on",!over&&turn!=mc0);
 }
 $("board").addEventListener("click",e=>{if(e.target.closest("[data-new]"))return newGame();if(e.target.closest("[data-close]")){res.hide=true;return render()}const t=e.target.closest&&e.target.closest("rect[data-r]");if(t)click(+t.dataset.r,+t.dataset.c)});
 function click(r,c){
@@ -245,7 +262,7 @@ function click(r,c){
  else{sel=null;mv=[]}
  render();
 }
-function play(m){
+function play(m){mc[turn]++;
  b=apply(b,m);last=[[m[0],m[1]],[m[2],m[3]]];
  const mover=turn;turn=turn=="w"?"b":"w";sel=null;mv=[];
  const ml=legal(b,turn);
@@ -253,8 +270,8 @@ function play(m){
   over=true;
   if(inCheck(b,turn)){
    const who=mode=="ai"?(mover==me?"You win":"Computer wins"):(mover=="w"?"White":"Black")+" wins";
-   $("status").textContent="Checkmate. "+who+"!";res={t:"mate",who,mine:mode!="ai"||mover==me};if(mode=="ai"&&mover==me){try{localStorage.setItem("kc_wins",String(lvl()))}catch(e){}$("mlv").textContent="(Level "+lvl()+")"}
-  }else{$("status").textContent="Stalemate. It’s a draw.";res={t:"draw"}}
+   $("status").textContent="Checkmate. "+who+"!";res={t:"mate",who,mine:mode!="ai"||mover==me};if(mode=="ai"){inc(mover==me?"kc_wins":"kc_loss");$("mlv").textContent="(Level "+lvl()+")"}
+  }else{$("status").textContent="Stalemate. It’s a draw.";res={t:"draw"};if(mode=="ai")inc("kc_draw")}
  }
  render();
  if(!over&&mode=="ai"&&turn!=me)setTimeout(()=>{const a=aiMove();if(a)play(a)},400);
@@ -264,7 +281,7 @@ function newGame(){
  $("side").style.display=mode=="ai"?"":"none";
  flip=mode=="ai"&&me=="b";
  $("oppn").textContent=mode=="ai"?"Computer":"Friend";
- init();turn="w";sel=null;mv=[];last=null;over=false;res=null;render();
+ init();turn="w";sel=null;mv=[];last=null;over=false;res=null;mc={w:0,b:0};render();
  if(mode=="ai"&&me=="b")setTimeout(()=>{const a=aiMove();if(a)play(a)},400);
 }
 function start(u){
