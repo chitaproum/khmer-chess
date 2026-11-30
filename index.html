@@ -84,6 +84,10 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
 .sp{width:30px}
 .sn{font-size:13px;color:var(--mute);margin:4px 6px 4px;line-height:1.4}
 @media (max-width:1290px){.layout{flex-direction:column;align-items:center}.side{width:min(92vw,620px)}}
+.cbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;width:min(92vw,620px)}
+.cbadge{background:var(--lt);color:#1c1511;border-radius:20px;padding:6px 14px;font-size:14px;font-weight:700}
+.cbadge small{font-weight:500;margin-left:6px}
+.cbar button{padding:8px 14px;font-size:14px;border-radius:8px}
 .legend{color:var(--mute);font-size:12.5px;text-align:center;line-height:1.5;max-width:min(92vw,420px)}
 </style></head>
 <body><main>
@@ -108,12 +112,13 @@ button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;cur
  <div class="board" id="board" role="grid" aria-label="Khmer chess board"></div>
  </div>
  <div id="status" aria-live="polite"></div>
+ <div class="cbar hide" id="cbar"><span class="cbadge hide" id="cbadge"></span><button class="go hide" id="cstart">Start Counting (រាប់)</button><button class="alt hide" id="cswitch">Switch to Piece Honor</button></div>
  <div class="row">
   <select id="mode" aria-label="Mode"><option value="ai">Vs computer</option><option value="local">Two players, one screen</option></select>
   <select id="side" aria-label="Side"><option value="w">Play White</option><option value="b">Play Black</option></select>
  </div>
  <div class="row"><button class="go" id="newg">New game</button><button class="alt" id="out">Leave</button></div>
- <p class="legend">Tap a piece, then a square<br>Pieces: Ouk, Neang, Khon, Tuk, Seh, Bei (discs). Simplified rules: no counting rules, no opening leaps. Pawns promote to Neang on the 6th rank.</p>
+ <p class="legend">Tap a piece, then a square<br>Pieces: Ouk, Neang, Khon, Tuk, Seh, Bei (discs). Endgame counting (រាប់) is supported. Simplified rules: no opening leaps. Pawns promote to Neang on the 6th rank.</p>
  </div>
  <aside class="side">
   <div class="sc"><div class="sh">Playing List <i>(3)</i></div><div class="sb" id="live"></div></div>
@@ -183,14 +188,22 @@ function legal(b,col){
  return o;
 }
 function ev(b){
- let s=0;
+ let s=0,kw,kb,nd=0;
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
   const p=b[r][c];if(!p)continue;
+  if(p[1]=="K"){if(p[0]=="w")kw=[r,c];else kb=[r,c]}
+  if(atk&&p[0]!=atk)nd++;
   const sg=p[0]=="w"?1:-1;
   let v=VAL[p[1]];
   if(p[1]=="P")v+=(p[0]=="w"?r-2:5-r)*1.5;
   v+=(3.5-Math.abs(3.5-c)+3.5-Math.abs(3.5-r))*.3;
   s+=sg*v;
+ }
+ if(atk&&kw&&kb){
+  const ka=atk=="w"?kw:kb,kd=atk=="w"?kb:kw;
+  const t=8*Math.max(Math.abs(kd[0]-3.5),Math.abs(kd[1]-3.5))+3*(14-Math.abs(ka[0]-kd[0])-Math.abs(ka[1]-kd[1]));
+  const nm=nd==1?(8-legal(b,atk=="w"?"b":"w").length)*6:0;
+  s+=atk=="w"?t+nm:-(t+nm);
  }
  return s;
 }
@@ -204,11 +217,77 @@ function neg(b,col,d){
 }
 function aiMove(){
  const ml=legal(b,turn),opp=turn=="w"?"b":"w";
+ atk=cnt.isCounting&&cnt.countingSide!=turn?turn:null;
+ const dp=atk&&tally(b).tot<=6?3:2;
  let best=null,bs=-1e9;
- for(const m of ml){const s=-neg(apply(b,m),opp,2)+Math.random()*3;if(s>bs){bs=s;best=m}}
- return best;
+ for(const m of ml){
+  const nb=apply(b,m);let s=-neg(nb,opp,dp)+Math.random()*3;
+  if(atk)s-=30*(hist[key(nb,opp)]||0);
+  if(s>bs){bs=s;best=m}
+ }
+ atk=null;return best;
+}
+function aiTurn(){
+ if(over||mode!="ai"||turn==me)return;
+ if(!cnt.isCounting)startCount(turn);else if(cnt.countingSide==turn)upgradeCount();
+ const a=aiMove();if(a)play(a);
 }
 let res=null,mc={w:0,b:0};
+/* Endgame counting (Ouk Chaktrang). Piece ids: K=Sdach/Khun, Q=Neang (also promoted Trey Bork),
+   B=Koul, N=Seh, R=Tuk, P=Trey (unpromoted). */
+const CNT0=()=>({isCounting:false,countingSide:null,countingType:null,currentCount:0,targetLimit:0});
+let cnt=CNT0(),atk=null,hist={};
+const key=(bd,t)=>bd.map(r=>r.map(p=>p||"-").join(",")).join("/")+t;
+function tally(bd){
+ const T={w:{tot:0},b:{tot:0}};
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=bd[r][c];if(p){T[p[0]][p[1]]=(T[p[0]][p[1]]||0)+1;T[p[0]].tot++}}
+ return T;
+}
+function pieceLimit(a){
+ const g=k=>a[k]||0;
+ if(g("R")>=2)return 8;
+ if(g("R")>=1)return 16;
+ if(g("B")>=2)return 22;
+ if(g("N")>=2)return 32;
+ if(g("B")>=1)return 44;
+ return 64;
+}
+function countPlan(bd,side){
+ const T=tally(bd),d=T[side],a=T[side=="w"?"b":"w"];
+ if(d.tot>3||d.tot>a.tot)return null;
+ if(d.tot==1&&!(a.P||0))return{type:"PIECE",start:d.tot+a.tot+1,limit:pieceLimit(a)};
+ return{type:"BOARD",start:1,limit:64};
+}
+function startCount(side){
+ if(over||cnt.isCounting)return false;
+ const p=countPlan(b,side);if(!p)return false;
+ cnt={isCounting:true,countingSide:side,countingType:p.type,currentCount:p.start,targetLimit:p.limit};
+ return true;
+}
+function upgradePlan(){
+ if(!cnt.isCounting||cnt.countingType!="BOARD")return null;
+ const T=tally(b),d=cnt.countingSide,a=T[d=="w"?"b":"w"];
+ if(T[d].tot!=1||(a.P||0)>0)return null;
+ const start=T[d].tot+a.tot+1,limit=pieceLimit(a);
+ return limit-start<cnt.targetLimit-cnt.currentCount?{start,limit}:null;
+}
+function upgradeCount(){
+ const u=upgradePlan();if(!u)return false;
+ cnt.countingType="PIECE";cnt.currentCount=u.start;cnt.targetLimit=u.limit;return true;
+}
+function showCount(){
+ const mine=mode=="local"||turn==me;
+ const st=!over&&mine&&!cnt.isCounting&&!!countPlan(b,turn);
+ const up=!over&&mine&&cnt.isCounting&&cnt.countingSide==turn&&!!upgradePlan();
+ $("cstart").classList.toggle("hide",!st);
+ $("cswitch").classList.toggle("hide",!up);
+ $("cbadge").classList.toggle("hide",!cnt.isCounting);
+ if(cnt.isCounting){
+  const who=mode=="ai"?(cnt.countingSide==me?"You are counting":"Computer is counting"):(cnt.countingSide=="w"?"White":"Black")+" is counting";
+  $("cbadge").innerHTML="Count: "+cnt.currentCount+" / "+cnt.targetLimit+" · "+(cnt.countingType=="BOARD"?"Board Honor":"Piece Honor")+"<small>"+who+"</small>";
+ }
+ $("cbar").classList.toggle("hide",!(st||up||cnt.isCounting));
+}
 function inc(k){try{localStorage.setItem(k,String((+localStorage.getItem(k)||0)+1))}catch(e){}}
 function showStats(){
  const g=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}},w=g("kc_wins"),l=g("kc_loss"),d=g("kc_draw");
@@ -236,7 +315,7 @@ function art(p,c){
 }
 function win(){
  const m=res.t=="mate";
- return `<div class="win"><div class="wc"><h3>${m?"Checkmate!":"Draw"}</h3><p>${m?(res.mine?"🏆 ":"")+res.who+"!":"Stalemate, no legal moves."}</p><div class="row2"><button class="go" data-new="1">Play again</button><button class="alt" data-close="1">View board</button></div></div></div>`;
+ return `<div class="win"><div class="wc"><h3>${m?"Checkmate!":"Draw"}</h3><p>${m?(res.mine?"🏆 ":"")+res.who+"!":(res.t=="count"?res.msg:"Stalemate, no legal moves.")}</p><div class="row2"><button class="go" data-new="1">Play again</button><button class="alt" data-close="1">View board</button></div></div></div>`;
 }
 function render(){
  let sq="",ov="",pc="",mk="";
@@ -256,7 +335,7 @@ function render(){
  else{
   t=inCheck(b,turn)?"Check!":"";
  }
- $("status").textContent=t;showStats();
+ $("status").textContent=t;showStats();showCount();
  const mc0=mode=="ai"?me:"w";
  $("me").classList.toggle("on",!over&&turn==mc0);$("opp").classList.toggle("on",!over&&turn!=mc0);
 }
@@ -273,6 +352,7 @@ function click(r,c){
 function play(m){mc[turn]++;
  b=apply(b,m);last=[[m[0],m[1]],[m[2],m[3]]];
  const mover=turn;turn=turn=="w"?"b":"w";sel=null;mv=[];
+ {const k=key(b,turn);hist[k]=(hist[k]||0)+1}
  const ml=legal(b,turn);
  if(!ml.length){
   over=true;
@@ -281,16 +361,24 @@ function play(m){mc[turn]++;
    $("status").textContent="Checkmate. "+who+"!";res={t:"mate",who,mine:mode!="ai"||mover==me};if(mode=="ai"){inc(mover==me?"kc_wins":"kc_loss");$("mlv").textContent="(Level "+lvl()+")"}
   }else{$("status").textContent="Stalemate. It’s a draw.";res={t:"draw"};if(mode=="ai")inc("kc_draw")}
  }
+ /* Counting: checkmate/stalemate (handled above) always takes priority. The count only advances
+    when the counting side completes a move; completing the move numbered targetLimit is a draw. */
+ if(!over&&cnt.isCounting&&mover==cnt.countingSide){
+  if(cnt.currentCount>=cnt.targetLimit){
+   over=true;const msg="Draw by Endgame Counting Rule ("+cnt.currentCount+"/"+cnt.targetLimit+")";
+   $("status").textContent=msg;res={t:"count",msg};if(mode=="ai")inc("kc_draw");
+  }else cnt.currentCount++;
+ }
  render();
- if(!over&&mode=="ai"&&turn!=me)setTimeout(()=>{const a=aiMove();if(a)play(a)},400);
+ if(!over&&mode=="ai"&&turn!=me)setTimeout(aiTurn,400);
 }
 function newGame(){
  mode=$("mode").value;me=$("side").value;
  $("side").style.display=mode=="ai"?"":"none";
  flip=mode=="ai"&&me=="b";
  $("oppn").textContent=mode=="ai"?"Computer":"Friend";
- init();turn="w";sel=null;mv=[];last=null;over=false;res=null;mc={w:0,b:0};render();
- if(mode=="ai"&&me=="b")setTimeout(()=>{const a=aiMove();if(a)play(a)},400);
+ init();turn="w";sel=null;mv=[];last=null;over=false;res=null;mc={w:0,b:0};cnt=CNT0();hist={};render();
+ if(mode=="ai"&&me=="b")setTimeout(aiTurn,400);
 }
 function start(u){
  user=u;$("home").classList.add("hide");$("game").classList.remove("hide");
@@ -321,6 +409,8 @@ $("fbbtn").onclick=()=>{
  document.head.appendChild(s);
 };
 $("newg").onclick=newGame;
+$("cstart").onclick=()=>{if(startCount(turn))render()};
+$("cswitch").onclick=()=>{if(upgradeCount())render()};
 $("mode").onchange=newGame;$("side").onchange=newGame;
 $("out").onclick=()=>{user=null;$("game").classList.add("hide");$("home").classList.remove("hide")};
 try{const n=localStorage.getItem("kc_name");if(n)$("gname").value=n}catch(e){}
